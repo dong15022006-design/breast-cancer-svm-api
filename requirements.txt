@@ -6,3 +6,5 @@ joblib
 pydantic
 aiofiles
 python-jose[cryptography]
+python-multipart
+passlib[bcrypt]
