@@ -154,7 +154,7 @@ def login(data: LoginRequest, response: Response):
         value=token,
         httponly=True,
         samesite="lax",
-        secure=IS_PRODUCTION,
+        secure=False,
         path="/",
     )
     return {
