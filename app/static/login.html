@@ -159,6 +159,85 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
     btnContent.innerHTML = "🔐 Đăng nhập";
   }
 });
+
+// ==========================================
+// --- BẮT ĐẦU CODE XỬ LÝ ĐĂNG KÝ MỚI ---
+// ==========================================
+
+// Lấy các phần tử HTML
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const toggleRegister = document.getElementById("toggleRegister");
+const toggleLogin = document.getElementById("toggleLogin");
+const regErrorBox = document.getElementById("errorBox"); 
+
+// 1. Xử lý khi bấm nút "Đăng ký ngay"
+toggleRegister.addEventListener("click", (e) => {
+  e.preventDefault();
+  loginForm.style.display = "none";     // Ẩn form đăng nhập
+  registerForm.style.display = "block"; // Hiện form đăng ký
+  regErrorBox.classList.remove("show"); // Ẩn thông báo lỗi cũ
+});
+
+// 2. Xử lý khi bấm nút "Quay lại Đăng nhập"
+toggleLogin.addEventListener("click", (e) => {
+  e.preventDefault();
+  registerForm.style.display = "none"; // Ẩn form đăng ký
+  loginForm.style.display = "block";   // Hiện form đăng nhập
+  regErrorBox.classList.remove("show");
+});
+
+// 3. Xử lý khi bấm nút "Tạo tài khoản" (Submit form đăng ký)
+registerForm.addEventListener("submit", async (e) => {
+  e.preventDefault(); // Ngăn trình duyệt tự tải lại trang
+  
+  const btn = document.getElementById("regSubmitBtn");
+  const btnContent = document.getElementById("regBtnContent");
+  const username = document.getElementById("reg_username").value.trim();
+  const password = document.getElementById("reg_password").value;
+
+  // Hiệu ứng loading
+  btn.disabled = true;
+  btnContent.innerHTML = '<div class="spinner"></div> Đang tạo...';
+  regErrorBox.classList.remove("show");
+
+  try {
+    // Gọi API /register
+    const res = await fetch(`${API}/register`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username, password})
+    });
+    
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Đăng ký thất bại");
+
+    // Nếu thành công
+    alert("✅ Tạo tài khoản thành công! Hãy đăng nhập.");
+    
+    // Tự động điền tên đăng nhập vào form login
+    document.getElementById("username").value = username;
+    document.getElementById("password").value = "";
+    
+    // Chuyển về form login
+    registerForm.style.display = "none";
+    loginForm.style.display = "block";
+    document.getElementById("password").focus();
+    
+  } catch (err) {
+    // Nếu có lỗi (ví dụ: trùng tên, mật khẩu ngắn)
+    regErrorBox.textContent = "❌ " + err.message;
+    regErrorBox.classList.add("show");
+  } finally {
+    // Trả lại trạng thái nút bấm
+    btn.disabled = false;
+    btnContent.innerHTML = "📝 Tạo tài khoản";
+  }
+});
+// ==========================================
+// --- KẾT THÚC CODE XỬ LÝ ĐĂNG KÝ MỚI ---
+// ==========================================
+
 </script>
 </body>
 </html>
