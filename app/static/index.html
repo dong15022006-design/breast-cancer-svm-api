@@ -662,16 +662,21 @@ document.getElementById("resetBtn").addEventListener("click", () => {
 // Logout
 async function handleUserLogout() {
   try {
+    // Gửi request xóa cookie lên server
     await fetch("/logout", { 
       method: "POST", 
       credentials: "include" 
     });
   } catch (err) {
-    console.error("Lỗi:", err);
+    console.error("Lỗi khi đăng xuất:", err);
   } finally {
+    // Xóa dữ liệu lưu trữ tạm thời (nếu có)
     sessionStorage.clear();
     localStorage.clear();
-    //window.location.replace("/?t=" + new Date().getTime());//
+    
+    // Chuyển hướng về trang chủ (server sẽ thấy không có cookie và trả về login.html)
+    // Sử dụng location.href thay vì replace để người dùng có thể bấm nút Back
+    window.location.href = "/"; 
   }
 }
 
