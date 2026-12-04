@@ -177,6 +177,38 @@ def logout(response: Response):
 def me(user: str = Depends(require_auth)):
     return {"user": user}
 
+class RegisterRequest(BaseModel):
+    username: str
+    password: str
+
+@app.post("/register")
+def register(data: RegisterRequest):
+    # 1. Kiểm tra độ dài mật khẩu (ví dụ tối thiểu 6 ký tự)
+    if len(data.password) < 6:
+        raise HTTPException(400, "Mật khẩu phải có ít nhất 6 ký tự")
+    
+    # 2. Kết nối DB
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    
+    # 3. Kiểm tra xem username đã tồn tại chưa
+    existing_user = conn.execute('SELECT * FROM users WHERE username = ?', (data.username,)).fetchone()
+    if existing_user:
+        conn.close()
+        raise HTTPException(400, "Tên đăng nhập đã tồn tại")
+    
+    # 4. Mã hóa mật khẩu và lưu vào DB
+    hashed_pw = pwd_context.hash(data.password)
+    try:
+        conn.execute('INSERT INTO users (username, password_hash) VALUES (?, ?)', (data.username, hashed_pw))
+        conn.commit()
+    except Exception as e:
+        conn.close()
+        raise HTTPException(500, f"Lỗi tạo tài khoản: {str(e)}")
+    
+    conn.close()
+    return {"ok": True, "message": "Tạo tài khoản thành công!"}
+
 # ============ API ENDPOINTS ============
 
 @app.get("/api")
