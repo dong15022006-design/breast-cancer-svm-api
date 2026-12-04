@@ -15,7 +15,7 @@ import os
 
 # ============ CẤU HÌNH ĐƯỜNG DẪN ============
 # 1. Sửa parents[2] thành parents[1] vì main.py giờ nằm trong app/
-BASE_DIR = Path(__file__).resolve().parents[1] 
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 # 2. Đường dẫn tới model và metadata
 MODEL_PATH = BASE_DIR / "artifacts/breast_cancer_svm.joblib"
