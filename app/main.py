@@ -156,6 +156,7 @@ def login(data: LoginRequest, response: Response):
         samesite="lax",
         secure=False,
         path="/",
+        domain=None,
     )
     return {
         "ok": True,
@@ -244,11 +245,22 @@ def predict(payload: PredictionRequest, user: str = Depends(require_auth)):
 @app.get("/")
 def index_page(response: Response, access_token: str = Cookie(None)):
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    
+    # --- THÊM 2 DÒNG DEBUG NÀY VÀO ---
+    print(f"🔍 [DEBUG] Token nhận được: {access_token}")
+    # ---------------------------------
+    
     user = verify_token(access_token) if access_token else None
+    
+    # --- THÊM DÒNG DEBUG NÀY NỮA ---
+    print(f"🔍 [DEBUG] User giải mã được: {user}")
+    # -------------------------------
+    
     if not user:
         return FileResponse(STATIC_DIR / "login.html")
     return FileResponse(STATIC_DIR / "index.html")
 
 # ============ STATIC FILES ============
 
-app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=False), name="static")
+# Sửa dòng cuối cùng thành:
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR), html=False), name="static")
