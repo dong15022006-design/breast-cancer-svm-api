@@ -166,17 +166,13 @@ def login(data: LoginRequest, response: Response):
 
 @app.post("/logout")
 def logout(response: Response):
-    # TẠM THỜI VÔ HIỆU HÓA ĐỂ TEST
-    return {"ok": True} 
-    
-    # Code xóa cookie cũ (tạm thời bỏ qua, thêm dấu # vào đầu mỗi dòng)
-    # response.delete_cookie(
-    #     key="access_token",
-    #     path="/",
-    #     samesite="lax",
-    #     secure=IS_PRODUCTION,
-    # )
-    # return {"ok": True}
+    response.delete_cookie(
+        key="access_token",
+        path="/",
+        samesite="lax",
+        secure=IS_PRODUCTION,
+    )
+    return {"ok": True}
 
 @app.get("/me")
 def me(user: str = Depends(require_auth)):
