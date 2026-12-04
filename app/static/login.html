@@ -119,6 +119,7 @@ h1{
       <span id="btnContent">🔐 Đăng nhập</span>
     </button>
   </form>
+
   <!-- ===== BẮT ĐẦU PHẦN GIAO DIỆN ĐĂNG KÝ ===== -->
   <div style="text-align: center; margin-top: 15px; font-size: 14px; color: #718096;" id="registerLinkContainer">
     Chưa có tài khoản? 
@@ -143,6 +144,7 @@ h1{
     </div>
   </form>
   <!-- ===== KẾT THÚC PHẦN GIAO DIỆN ĐĂNG KÝ ===== -->
+
   <p class="info">
     Demo giáo dục · <strong>Không</strong> thay thế chẩn đoán y khoa<br>
     Powered by FastAPI + SVM
@@ -152,23 +154,30 @@ h1{
 <script>
 const API = window.location.origin;
 
-document.getElementById("loginForm").addEventListener("submit", async (e) => {
+// Lấy các phần tử HTML (khai báo biến với tên khác để tránh trùng ID)
+const loginFormEl = document.getElementById("loginForm");
+const registerFormEl = document.getElementById("registerForm");
+const toggleRegisterEl = document.getElementById("toggleRegister");
+const toggleLoginEl = document.getElementById("toggleLogin");
+const errorBoxEl = document.getElementById("errorBox"); 
+
+// Xử lý Đăng nhập
+loginFormEl.addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("submitBtn");
   const btnContent = document.getElementById("btnContent");
-  const errorBox = document.getElementById("errorBox");
   const username = document.getElementById("username").value.trim();
   const password = document.getElementById("password").value;
 
   btn.disabled = true;
   btnContent.innerHTML = '<div class="spinner"></div> Đang đăng nhập...';
-  errorBox.classList.remove("show");
+  errorBoxEl.classList.remove("show");
 
   try {
     const res = await fetch(`${API}/login`, {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      credentials: "include",   // ⭐ BẮT BUỘC để server set cookie
+      credentials: "include",
       body: JSON.stringify({username, password})
     });
     const data = await res.json();
@@ -176,56 +185,44 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
 
     window.location.href = "/";
   } catch (err) {
-    errorBox.textContent = "❌ " + err.message;
-    errorBox.classList.add("show");
+    errorBoxEl.textContent = "❌ " + err.message;
+    errorBoxEl.classList.add("show");
     btn.disabled = false;
     btnContent.innerHTML = "🔐 Đăng nhập";
   }
 });
 
-// ==========================================
-// --- BẮT ĐẦU CODE XỬ LÝ ĐĂNG KÝ MỚI ---
-// ==========================================
-
-// Lấy các phần tử HTML
-const loginForm = document.getElementById("loginForm");
-const registerForm = document.getElementById("registerForm");
-const toggleRegister = document.getElementById("toggleRegister");
-const toggleLogin = document.getElementById("toggleLogin");
-const regErrorBox = document.getElementById("errorBox"); 
-
-// 1. Xử lý khi bấm nút "Đăng ký ngay"
-toggleRegister.addEventListener("click", (e) => {
+// Xử lý chuyển đổi form
+toggleRegisterEl.addEventListener("click", (e) => {
   e.preventDefault();
-  loginForm.style.display = "none";     // Ẩn form đăng nhập
-  registerForm.style.display = "block"; // Hiện form đăng ký
-  regErrorBox.classList.remove("show"); // Ẩn thông báo lỗi cũ
+  loginFormEl.style.display = "none";
+  registerFormEl.style.display = "block";
+  errorBoxEl.classList.remove("show");
+  document.getElementById("registerLinkContainer").style.display = "none";
 });
 
-// 2. Xử lý khi bấm nút "Quay lại Đăng nhập"
-toggleLogin.addEventListener("click", (e) => {
+toggleLoginEl.addEventListener("click", (e) => {
   e.preventDefault();
-  registerForm.style.display = "none"; // Ẩn form đăng ký
-  loginForm.style.display = "block";   // Hiện form đăng nhập
-  regErrorBox.classList.remove("show");
+  registerFormEl.style.display = "none";
+  loginFormEl.style.display = "block";
+  errorBoxEl.classList.remove("show");
+  document.getElementById("registerLinkContainer").style.display = "block";
 });
 
-// 3. Xử lý khi bấm nút "Tạo tài khoản" (Submit form đăng ký)
-registerForm.addEventListener("submit", async (e) => {
-  e.preventDefault(); // Ngăn trình duyệt tự tải lại trang
+// Xử lý Đăng ký
+registerFormEl.addEventListener("submit", async (e) => {
+  e.preventDefault();
   
   const btn = document.getElementById("regSubmitBtn");
   const btnContent = document.getElementById("regBtnContent");
   const username = document.getElementById("reg_username").value.trim();
   const password = document.getElementById("reg_password").value;
 
-  // Hiệu ứng loading
   btn.disabled = true;
   btnContent.innerHTML = '<div class="spinner"></div> Đang tạo...';
-  regErrorBox.classList.remove("show");
+  errorBoxEl.classList.remove("show");
 
   try {
-    // Gọi API /register
     const res = await fetch(`${API}/register`, {
       method: "POST",
       headers: {"Content-Type": "application/json"},
@@ -235,32 +232,24 @@ registerForm.addEventListener("submit", async (e) => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Đăng ký thất bại");
 
-    // Nếu thành công
     alert("✅ Tạo tài khoản thành công! Hãy đăng nhập.");
     
-    // Tự động điền tên đăng nhập vào form login
     document.getElementById("username").value = username;
     document.getElementById("password").value = "";
     
-    // Chuyển về form login
-    registerForm.style.display = "none";
-    loginForm.style.display = "block";
+    registerFormEl.style.display = "none";
+    loginFormEl.style.display = "block";
+    document.getElementById("registerLinkContainer").style.display = "block";
     document.getElementById("password").focus();
     
   } catch (err) {
-    // Nếu có lỗi (ví dụ: trùng tên, mật khẩu ngắn)
-    regErrorBox.textContent = "❌ " + err.message;
-    regErrorBox.classList.add("show");
+    errorBoxEl.textContent = "❌ " + err.message;
+    errorBoxEl.classList.add("show");
   } finally {
-    // Trả lại trạng thái nút bấm
     btn.disabled = false;
     btnContent.innerHTML = "📝 Tạo tài khoản";
   }
 });
-// ==========================================
-// --- KẾT THÚC CODE XỬ LÝ ĐĂNG KÝ MỚI ---
-// ==========================================
-
 </script>
 </body>
 </html>
