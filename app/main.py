@@ -3,41 +3,42 @@ import json
 import joblib
 import numpy as np
 import hashlib
+import sqlite3
 from datetime import datetime, timedelta
 from fastapi import FastAPI, HTTPException, Depends, Response, Cookie
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from jose import JWTError, jwt
 from pydantic import BaseModel, Field
+from passlib.context import CryptContext
 import os
 
+# ============ CẤU HÌNH ĐƯỜNG DẪN ============
 BASE_DIR = Path(__file__).resolve().parents[1]
 MODEL_PATH = BASE_DIR / "artifacts/breast_cancer_svm.joblib"
 META_PATH = BASE_DIR / "artifacts/metadata.json"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+DB_PATH = BASE_DIR / "database.db"  # Đường dẫn tới file database SQL
 
+# ============ CẤU HÌNH BẢO MẬT & DATABASE ============
+SECRET_KEY = "doi-secret-key-nay-di-abc123xyz-2026"
+ALGORITHM = "HS256"
+TOKEN_EXPIRE_SECONDS = 86400
+IS_PRODUCTION = os.getenv("RENDER", False) or os.getenv("ENVIRONMENT", "") == "production"
+
+# Cấu hình mã hóa mật khẩu
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# ============ KHỞI TẠO MODEL ============
 model = joblib.load(MODEL_PATH)
 metadata = json.loads(META_PATH.read_text(encoding="utf-8"))
 FEATURE_NAMES = metadata["feature_names"]
-
-# ⚠️ ĐỔI USERNAME / PASSWORD / SECRET_KEY
-USERNAME = "dong2006"
-PASSWORD = "dong123"
-SECRET_KEY = "doi-secret-key-nay-di-abc123xyz-2026"
-ALGORITHM = "HS256"
-
-# ⏰ THỜI GIAN SESSION (đơn vị: GIÂY)
-TOKEN_EXPIRE_SECONDS = 86400
-
-# 🌐 TỰ ĐỘNG NHẬN DIỆN MÔI TRƯỜNG (Local hay Production trên Render)
-IS_PRODUCTION = os.getenv("RENDER", False) or os.getenv("ENVIRONMENT", "") == "production"
 
 app = FastAPI(
     title="Breast Cancer SVM API",
     version=metadata["model_version"],
     description="Educational demonstration only",
 )
-
 
 # ============ AUTH HELPERS ============
 
@@ -48,20 +49,14 @@ def create_token(username: str) -> str:
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
-
 def verify_token(token: str):
     try:
-        # Thử giải mã token nhận được từ cookie
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username = payload.get("sub")
-        print(f"✅ Giải mã token thành công cho user: {username}")
         return username
     except JWTError as e:
-        # ⚠️ In ra lỗi chi tiết để biết tại sao token bị từ chối
         print(f"❌ Lỗi giải mã JWTError: {e}")
-        print(f"Token nhận được từ trình duyệt: {token}")
         return None
-
 
 def require_auth(access_token: str = Cookie(None)):
     if not access_token:
@@ -71,17 +66,14 @@ def require_auth(access_token: str = Cookie(None)):
         raise HTTPException(401, "Token hết hạn hoặc không hợp lệ")
     return user
 
-
 # ============ MODELS ============
 
 class LoginRequest(BaseModel):
     username: str
     password: str
 
-
 class PredictionRequest(BaseModel):
     features: dict[str, float] = Field(..., description="Exactly 30 features")
-
 
 class PredictionResponse(BaseModel):
     predicted_class: int
@@ -90,7 +82,6 @@ class PredictionResponse(BaseModel):
     probability_benign: float
     model_version: str
     warning: str
-
 
 def build_vector(payload: PredictionRequest) -> np.ndarray:
     feats = payload.features
@@ -106,25 +97,35 @@ def build_vector(payload: PredictionRequest) -> np.ndarray:
         values.append(float(v))
     return np.array(values, dtype=float).reshape(1, -1)
 
-
-# ============ AUTH ENDPOINTS ============
+# ============ AUTH ENDPOINTS (ĐÃ SỬA SANG SQL) ============
 
 @app.post("/login")
 def login(data: LoginRequest, response: Response):
-    if data.username != USERNAME or data.password != PASSWORD:
+    # 1. Kết nối Database
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row # Cho phép truy cập cột bằng tên (vd: user['password_hash'])
+    
+    # 2. Truy vấn SQL tìm user
+    user = conn.execute('SELECT * FROM users WHERE username = ?', (data.username,)).fetchone()
+    conn.close()
+
+    # 3. Kiểm tra user có tồn tại và mật khẩu có khớp không
+    if not user or not pwd_context.verify(data.password, user['password_hash']):
         raise HTTPException(401, "Sai username hoặc password")
-    token = create_token(USERNAME)
+
+    # 4. Tạo token JWT và set cookie
+    token = create_token(data.username)
     response.set_cookie(
         key="access_token",
         value=token,
         httponly=True,
         samesite="lax",
-        secure=IS_PRODUCTION,  # <--- Tự động True khi lên Render, False khi chạy local
+        secure=IS_PRODUCTION,
         path="/",
     )
     return {
         "ok": True,
-        "user": USERNAME,
+        "user": data.username,
         "expires_in_seconds": TOKEN_EXPIRE_SECONDS,
     }
 
@@ -134,7 +135,7 @@ def logout(response: Response):
         key="access_token",
         path="/",
         samesite="lax",
-        secure=IS_PRODUCTION,  # <--- Tự động khớp với lúc login
+        secure=IS_PRODUCTION,
     )
     return {"ok": True}
 
@@ -142,23 +143,19 @@ def logout(response: Response):
 def me(user: str = Depends(require_auth)):
     return {"user": user}
 
-
 # ============ API ENDPOINTS ============
 
 @app.get("/api")
 def api_root(user: str = Depends(require_auth)):
     return {"service": "Breast Cancer SVM API", "user": user, "warning": metadata["warning"]}
 
-
 @app.get("/health")
 def health():
     return {"status": "ok", "model_loaded": model is not None, "model_version": metadata["model_version"]}
 
-
 @app.get("/metadata")
 def get_metadata(user: str = Depends(require_auth)):
     return metadata
-
 
 @app.post("/predict", response_model=PredictionResponse)
 def predict(payload: PredictionRequest, user: str = Depends(require_auth)):
@@ -176,7 +173,6 @@ def predict(payload: PredictionRequest, user: str = Depends(require_auth)):
         warning=metadata["warning"],
     )
 
-
 # ============ PAGE ============
 
 @app.get("/")
@@ -186,7 +182,6 @@ def index_page(response: Response, access_token: str = Cookie(None)):
     if not user:
         return FileResponse(STATIC_DIR / "login.html")
     return FileResponse(STATIC_DIR / "index.html")
-
 
 # ============ STATIC FILES ============
 
