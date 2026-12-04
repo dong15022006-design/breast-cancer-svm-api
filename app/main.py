@@ -47,6 +47,33 @@ app = FastAPI(
     description="Educational demonstration only",
 )
 
+# ============ TỰ ĐỘNG TẠO DATABASE & ADMIN (Dành cho Render Free) ============
+def init_db_on_startup():
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        # Tạo bảng nếu chưa có
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL
+            )
+        ''')
+        # Kiểm tra xem có user nào chưa, nếu chưa thì tạo admin
+        cursor = conn.execute('SELECT count(*) FROM users')
+        count = cursor.fetchone()[0]
+        if count == 0:
+            hashed_pw = pwd_context.hash('dong123')
+            conn.execute('INSERT INTO users (username, password_hash) VALUES (?, ?)', ('dong2006', hashed_pw))
+            conn.commit()
+            print("✅ Đã tự động tạo tài khoản admin (dong2006/dong123)")
+        conn.close()
+    except Exception as e:
+        print(f"❌ Lỗi khởi tạo database: {e}")
+
+# Gọi hàm này ngay khi app khởi động
+init_db_on_startup()
+
 # ============ AUTH HELPERS ============
 
 def create_token(username: str) -> str:
