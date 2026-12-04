@@ -14,18 +14,18 @@ from passlib.context import CryptContext
 import os
 
 # ============ CẤU HÌNH ĐƯỜNG DẪN ============
-# 1. Sửa parents[2] thành parents[1] vì main.py giờ nằm trong app/
-BASE_DIR = Path(__file__).resolve().parents[1]
+# Lấy thư mục chứa file main.py hiện tại (thư mục app/)
+BASE_DIR = Path(__file__).resolve().parent
 
-# 2. Đường dẫn tới model và metadata
-MODEL_PATH = BASE_DIR / "artifacts/breast_cancer_svm.joblib"
-META_PATH = BASE_DIR / "artifacts/metadata.json"
+# 1. Đường dẫn tới model (lùi ra ngoài 1 cấp để vào thư mục gốc, rồi vào artifacts)
+MODEL_PATH = BASE_DIR.parent / "artifacts/breast_cancer_svm.joblib"
+META_PATH = BASE_DIR.parent / "artifacts/metadata.json"
 
-# 3. Đường dẫn static phải trỏ vào thư mục con static
-STATIC_DIR = BASE_DIR / "static" 
+# 2. Đường dẫn static: vì main.py nằm trong app/, static cũng nằm trong app/
+STATIC_DIR = BASE_DIR / "static"
 
-# 4. Đường dẫn database (vẫn ở thư mục gốc)
-DB_PATH = BASE_DIR / "database.db"  
+# 3. Đường dẫn database
+DB_PATH = BASE_DIR.parent / "database.db"
 
 # ============ CẤU HÌNH BẢO MẬT & DATABASE ============
 SECRET_KEY = "doi-secret-key-nay-di-abc123xyz-2026"
