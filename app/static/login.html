@@ -119,7 +119,30 @@ h1{
       <span id="btnContent">🔐 Đăng nhập</span>
     </button>
   </form>
+  <!-- ===== BẮT ĐẦU PHẦN GIAO DIỆN ĐĂNG KÝ ===== -->
+  <div style="text-align: center; margin-top: 15px; font-size: 14px; color: #718096;" id="registerLinkContainer">
+    Chưa có tài khoản? 
+    <a href="#" id="toggleRegister" style="color: #667eea; font-weight: 600; text-decoration: none;">Đăng ký ngay</a>
+  </div>
 
+  <!-- Form Đăng ký (Ẩn mặc định) -->
+  <form id="registerForm" style="display: none; margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 20px;">
+    <div class="field">
+      <label>Tên đăng nhập mới</label>
+      <input type="text" id="reg_username" placeholder="Nhập tên đăng nhập" required>
+    </div>
+    <div class="field">
+      <label>Mật khẩu mới</label>
+      <input type="password" id="reg_password" placeholder="Ít nhất 6 ký tự" required>
+    </div>
+    <button type="submit" class="btn-login" id="regSubmitBtn" style="background: linear-gradient(135deg, #48bb78, #2f855a); box-shadow: 0 8px 24px rgba(72, 187, 120, 0.35);">
+      <span id="regBtnContent">📝 Tạo tài khoản</span>
+    </button>
+    <div style="text-align: center; margin-top: 15px; font-size: 14px;">
+      <a href="#" id="toggleLogin" style="color: #667eea; font-weight: 600; text-decoration: none;">← Quay lại Đăng nhập</a>
+    </div>
+  </form>
+  <!-- ===== KẾT THÚC PHẦN GIAO DIỆN ĐĂNG KÝ ===== -->
   <p class="info">
     Demo giáo dục · <strong>Không</strong> thay thế chẩn đoán y khoa<br>
     Powered by FastAPI + SVM
